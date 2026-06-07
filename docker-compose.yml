@@ -38,7 +38,7 @@ services:
 
   # ── ChromaDB ───────────────────────────────────────────────────────────────
   chromadb:
-    image: chromadb/chroma:latest
+    image: chromadb/chroma:0.6.3
     container_name: research_chromadb
     restart: unless-stopped
     ports:

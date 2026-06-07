@@ -131,8 +131,8 @@ async def search_agent(state: ResearchState) -> Dict[str, Any]:
         }
 
     queries = plan.get("search_queries", [state["topic"]])
-    depth_config = {"quick": 3, "standard": 5, "deep": 8}
-    max_results = depth_config.get(state.get("depth", "standard"), 5)
+    depth_config = {"quick": 3, "standard": 4, "deep": 6}
+    max_results = depth_config.get(state.get("depth", "standard"), 4)
 
     all_results: List[SearchResult] = []
     used_queries: List[str] = []

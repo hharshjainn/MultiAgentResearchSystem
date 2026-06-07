@@ -120,7 +120,11 @@ async def retrieval_agent(state: ResearchState) -> Dict[str, Any]:
     """Fetch, clean, chunk and embed all search results."""
     logger.info("[Retrieval] Starting document retrieval")
     cache = await get_cache()
-    vector_store = get_vector_store()
+    try:
+        vector_store = get_vector_store()
+    except Exception as e:
+        logger.warning(f"[Retrieval] ChromaDB unavailable, continuing without vector store: {e}")
+        vector_store = None
 
     search_results = state.get("search_results", [])
     if not search_results:
@@ -131,8 +135,8 @@ async def retrieval_agent(state: ResearchState) -> Dict[str, Any]:
         }
 
     # Limit sources based on depth
-    depth_limits = {"quick": 4, "standard": 8, "deep": 12}
-    limit = depth_limits.get(state.get("depth", "standard"), 8)
+    depth_limits = {"quick": 3, "standard": 5, "deep": 8}
+    limit = depth_limits.get(state.get("depth", "standard"), 5)
     sources_to_fetch = search_results[:limit]
 
     retrieved_docs: List[RetrievedDocument] = []
@@ -141,77 +145,68 @@ async def retrieval_agent(state: ResearchState) -> Dict[str, Any]:
     await cache.update_progress(state["research_id"], "retrieval", "running",
                                 f"Fetching {len(sources_to_fetch)} pages...", 35)
 
-    for i, result in enumerate(sources_to_fetch):
+    # Fetch all pages concurrently instead of sequentially
+    import asyncio
+
+    async def fetch_single(i: int, result: dict):
         url = result["url"]
         cache_key = f"doc:{url[:200]}"
 
         cached_doc = await cache.get(cache_key)
         if cached_doc:
             logger.info(f"[Retrieval] Cache hit: {url[:60]}")
-            doc = RetrievedDocument(**cached_doc)
-            retrieved_docs.append(doc)
-            all_chunk_ids.extend(doc.get("chunk_ids", []))
-            continue
+            return RetrievedDocument(**cached_doc)
 
-        content = await fetch_url(url)
+        content = await fetch_url(url, timeout=10)  # shorter timeout
         if not content:
-            logger.warning(f"[Retrieval] Could not fetch: {url[:60]}")
-            # Use snippet as fallback
             content = result.get("snippet", "")
 
-        if content:
-            chunks = chunk_text(content)
-            if not chunks:
-                chunks = [content[:500]]
+        if not content:
+            return None
 
-            # Generate unique IDs for chunks
-            chunk_ids = [f"{state['research_id']}_{uuid.uuid4().hex[:8]}" for _ in chunks]
+        chunks = chunk_text(content)
+        if not chunks:
+            chunks = [content[:500]]
 
-            # Prepare metadata for each chunk
-            chunk_metadatas = [
-                {
-                    "url": url,
-                    "title": result["title"],
-                    "source": result["source"],
-                    "chunk_index": j,
-                }
-                for j in range(len(chunks))
-            ]
+        chunk_ids = [f"{state['research_id']}_{uuid.uuid4().hex[:8]}" for _ in chunks]
+        chunk_metadatas = [
+            {"url": url, "title": result["title"], "source": result["source"], "chunk_index": j}
+            for j in range(len(chunks))
+        ]
 
-            # Store in ChromaDB
-            try:
-                stored_ids = vector_store.add_documents(
-                    research_id=state["research_id"],
-                    documents=chunks,
-                    metadatas=chunk_metadatas,
-                    ids=chunk_ids,
-                )
-                all_chunk_ids.extend(stored_ids)
-            except Exception as e:
-                logger.warning(f"[Retrieval] ChromaDB storage failed: {e}")
+        try:
+            stored_ids = vector_store.add_documents(
+                research_id=state["research_id"],
+                documents=chunks,
+                metadatas=chunk_metadatas,
+                ids=chunk_ids,
+            ) if vector_store else chunk_ids
+        except Exception as e:
+            logger.warning(f"[Retrieval] ChromaDB storage failed: {e}")
+            stored_ids = chunk_ids
 
-            doc = RetrievedDocument(
-                url=url,
-                title=result["title"],
-                content=content[:5000],  # Store summary in state
-                chunks=chunks[:3],  # Keep only first 3 chunks in state (rest in vector DB)
-                chunk_ids=chunk_ids,
-                metadata={
-                    "source": result["source"],
-                    "relevance_score": result["relevance_score"],
-                    "snippet": result.get("snippet", ""),
-                },
-            )
-            retrieved_docs.append(doc)
-
-            # Cache the doc
-            await cache.set(cache_key, dict(doc), ttl=3600)
-
-        progress = 35 + int((i + 1) / len(sources_to_fetch) * 20)
-        await cache.update_progress(
-            state["research_id"], "retrieval", "running",
-            f"Retrieved {i+1}/{len(sources_to_fetch)} pages", progress
+        doc = RetrievedDocument(
+            url=url,
+            title=result["title"],
+            content=content[:3000],
+            chunks=chunks[:2],
+            chunk_ids=chunk_ids,
+            metadata={
+                "source": result["source"],
+                "relevance_score": result["relevance_score"],
+                "snippet": result.get("snippet", ""),
+            },
         )
+        await cache.set(cache_key, dict(doc), ttl=3600)
+        return doc
+
+    # Run all fetches concurrently
+    tasks = [fetch_single(i, result) for i, result in enumerate(sources_to_fetch)]
+    results_list = await asyncio.gather(*tasks, return_exceptions=True)
+    for item in results_list:
+        if isinstance(item, dict) and not isinstance(item, Exception):
+            retrieved_docs.append(item)
+            all_chunk_ids.extend(item.get("chunk_ids", []))
 
     await cache.update_progress(
         state["research_id"], "retrieval", "completed",

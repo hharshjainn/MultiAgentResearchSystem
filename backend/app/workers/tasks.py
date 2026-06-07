@@ -33,6 +33,7 @@ def run_research_task(self, research_id: str, topic: str, depth: str,
 
     async def _execute():
         from app.db.database import AsyncSessionLocal
+        from app.models.user import User  # must import User before ResearchSession to resolve relationships
         from app.models.research import ResearchSession, ResearchStatus, GeneratedReport, Source, Citation, AgentRun
         from app.graph.workflow import run_research_workflow
         from app.db.redis_client import init_redis, get_cache

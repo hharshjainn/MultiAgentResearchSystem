@@ -25,7 +25,7 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="flex flex-col w-60 min-h-screen border-r border-border bg-card/50">
+    <aside className="flex flex-col w-60 h-screen sticky top-0 border-r border-border bg-card/50 shrink-0">
       {/* Logo */}
       <div className="flex items-center gap-2.5 px-5 py-5 border-b border-border">
         <div className="w-8 h-8 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center">
