@@ -1,0 +1,169 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 16% 6%;
+    --foreground: 210 20% 92%;
+
+    --card: 220 14% 9%;
+    --card-foreground: 210 20% 92%;
+
+    --border: 220 12% 14%;
+    --input: 220 12% 12%;
+    --ring: 168 84% 50%;
+
+    --primary: 168 84% 50%;
+    --primary-foreground: 220 16% 6%;
+
+    --secondary: 220 12% 14%;
+    --secondary-foreground: 210 20% 75%;
+
+    --muted: 220 12% 12%;
+    --muted-foreground: 210 15% 50%;
+
+    --accent: 258 80% 65%;
+    --accent-foreground: 210 20% 92%;
+
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 210 20% 92%;
+
+    --radius: 0.6rem;
+
+    /* Custom */
+    --emerald: 168 84% 50%;
+    --violet: 258 80% 65%;
+    --amber: 38 92% 55%;
+    --rose: 350 80% 60%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  ::-webkit-scrollbar-track {
+    background: hsl(var(--background));
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 99px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground));
+  }
+}
+
+@layer utilities {
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 25%,
+      hsl(var(--secondary)) 50%,
+      hsl(var(--muted)) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 2s linear infinite;
+  }
+
+  .glass {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .glow-emerald {
+    box-shadow: 0 0 20px rgba(52, 211, 153, 0.15);
+  }
+
+  .glow-violet {
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.15);
+  }
+
+  .text-gradient-emerald {
+    background: linear-gradient(135deg, hsl(168 84% 55%), hsl(168 84% 40%));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .text-gradient-violet {
+    background: linear-gradient(135deg, hsl(258 80% 75%), hsl(258 80% 55%));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .agent-line::before {
+    content: '';
+    position: absolute;
+    left: 19px;
+    top: 38px;
+    bottom: -8px;
+    width: 1px;
+    background: linear-gradient(to bottom, hsl(var(--border)), transparent);
+  }
+}
+
+/* Markdown report styles */
+.markdown-report h1 {
+  @apply text-2xl font-display font-bold text-foreground mt-8 mb-4 pb-2 border-b border-border;
+}
+.markdown-report h2 {
+  @apply text-xl font-display font-semibold text-foreground mt-6 mb-3;
+}
+.markdown-report h3 {
+  @apply text-lg font-semibold text-foreground/90 mt-4 mb-2;
+}
+.markdown-report p {
+  @apply text-foreground/80 leading-7 mb-4;
+}
+.markdown-report ul {
+  @apply list-disc list-inside space-y-1 mb-4 text-foreground/80;
+}
+.markdown-report ol {
+  @apply list-decimal list-inside space-y-1 mb-4 text-foreground/80;
+}
+.markdown-report li {
+  @apply leading-6;
+}
+.markdown-report code {
+  @apply font-mono text-sm bg-muted px-1.5 py-0.5 rounded text-primary;
+}
+.markdown-report pre {
+  @apply bg-muted rounded-lg p-4 mb-4 overflow-x-auto;
+}
+.markdown-report blockquote {
+  @apply border-l-2 border-primary pl-4 italic text-muted-foreground mb-4;
+}
+.markdown-report strong {
+  @apply font-semibold text-foreground;
+}
+.markdown-report a {
+  @apply text-primary underline underline-offset-2 hover:text-primary/80;
+}
+.markdown-report hr {
+  @apply border-border my-6;
+}
+.markdown-report table {
+  @apply w-full border-collapse mb-4;
+}
+.markdown-report th {
+  @apply border border-border px-3 py-2 text-left font-semibold bg-muted;
+}
+.markdown-report td {
+  @apply border border-border px-3 py-2;
+}
